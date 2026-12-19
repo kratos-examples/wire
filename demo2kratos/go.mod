@@ -37,6 +37,7 @@ require (
 	github.com/jinzhu/now v1.1.5 // indirect
 	github.com/mattn/go-sqlite3 v1.14.47 // indirect
 	github.com/pkg/errors v0.9.1 // indirect
+	github.com/yylego/erero v0.0.1 // indirect
 	github.com/yylego/zaplog v0.0.3 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
 	go.opentelemetry.io/otel v1.48.0 // indirect

@@ -69,8 +69,8 @@ github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWD
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/yylego/done v0.0.1 h1:1LWqxxIe1EYafbYHDngMsZyXuhs1NyV5bvgvgtieUIo=
 github.com/yylego/done v0.0.1/go.mod h1:0yK6R5sgb9D/nhx71XojSLS69zHfIkXvRpm2Gnd2+uk=
-github.com/yylego/erero v0.0.0 h1:4Xtx7hvE85Oe0gfol4QR3Atx0LeNehPQ12qmpIYe00o=
-github.com/yylego/erero v0.0.0/go.mod h1:eyv5gznQX+zPByh+1WeKn6WTljt5deo1QbGM7i7+qrM=
+github.com/yylego/erero v0.0.1 h1:mHqXSC11+vQzdg+n9hpl2Y33atqGBzGzQGomhJxu2gs=
+github.com/yylego/erero v0.0.1/go.mod h1:PrELGBXdw/xxqfH3cPZH9gLbeKLnObM3h/IS8KEwsAM=
 github.com/yylego/kratos-ebz v0.0.1 h1:4Pob7KbvdckuS17OXt4JelL4gGE+gZiM6/BHkPiTlFA=
 github.com/yylego/kratos-ebz v0.0.1/go.mod h1:KRfzH+4PDaTigcw8QOAiQorDTLQnO46JVpmpKS1BawQ=
 github.com/yylego/must v0.0.2 h1:coNulJCxTpNvZLA3uIeoven/DVDI73WlBjGyV9k2rTc=
