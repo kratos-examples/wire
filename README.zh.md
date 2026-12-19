@@ -17,18 +17,18 @@
 
 在 Go 工作区中，如果 Wire 生成的指令调用 `go run -mod=mod`，`go generate` 就会失败。两个服务都用 [kratos-wire](https://github.com/yylego/kratos-wire) 生成依赖注入代码，生成的指令为 `//go:generate wirekratos gen`。具体差异见 [changes/demo1.md](changes/demo1.md) 和 [changes/demo2.md](changes/demo2.md)。
 
-安装 Go 1.27，确保 `PATH` 包含 Go 工具目录。从仓库根目录执行以下命令。已有工作区时，将 `go work init` 换成 `go work use`。
+仓库自带的 `go.work` 包含根模块和两个服务。安装 Go 1.27，确保 `PATH` 包含 Go 工具目录。在仓库根目录执行以下命令，确认 `go env GOWORK` 指向仓库里的 `go.work`。
 
 ```bash
 go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
-go work init . ./demo1kratos ./demo2kratos
+go env GOWORK
 make -C demo1kratos generate
 make -C demo2kratos generate
 ```
 
 在各服务目录中，`make generate` 先执行 `wirekratos gen ./cmd/...`，根据 `wire.go` 生成 `wire_gen.go`，再执行 `go mod tidy`。在同一目录再跑一次 `go generate ./...`，生成的文件应保持不变。整个过程无需启动数据库。
 
-根目录的 `make generate` 设置 `GOWORK=off`，将两个服务与 Go 模块缓存中的已发布版本对比。工作区生效时，测试会把当前代码当作基线，跳过比较。
+根目录的 `make generate` 和 `make test` 都设置 `GOWORK=off`，将两个服务与 Go 模块缓存中的已发布版本对比。工作区生效时，直接运行 `go test ./...` 会跳过比较。
 
 ---
 
@@ -386,9 +386,9 @@ kratos-examples 是多模块仓库：一个根模块加两个子模块（`demo1k
 这些文件通过测试自动生成：
 
 ```bash
-go test -v -run TestGenerateDemo1Changes # 生成 demo1.md
-go test -v -run TestGenerateDemo2Changes # 生成 demo2.md
-go test -v -run TestGenerateAsideChanges # 生成 aside.md
+GOWORK=off go test -v -run TestGenerateDemo1Changes # 生成 demo1.md
+GOWORK=off go test -v -run TestGenerateDemo2Changes # 生成 demo2.md
+GOWORK=off go test -v -run TestGenerateAsideChanges # 生成 aside.md
 ```
 
 **在源项目中：** 工作区与引用的已发布子模块一致时显示 `✅ NO CHANGES`，待发布修改会显示差异。

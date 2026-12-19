@@ -17,18 +17,18 @@ Demo projects built with the Go-Kratos framework.
 
 In a Go workspace, `go generate` fails if a Wire directive runs `go run -mod=mod`. Both services use [kratos-wire](https://github.com/yylego/kratos-wire) to generate injectors with the directive `//go:generate wirekratos gen`. See [changes/demo1.md](changes/demo1.md) and [changes/demo2.md](changes/demo2.md).
 
-With Go 1.27 and the Go tools on `PATH`, run these commands at the repo root. If a workspace exists, use `go work use` in place of `go work init`.
+The included `go.work` links the root module and both services. With Go 1.27 and the Go tools on `PATH`, run these commands at the repo root. Check that `go env GOWORK` points to this repo’s `go.work`.
 
 ```bash
 go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
-go work init . ./demo1kratos ./demo2kratos
+go env GOWORK
 make -C demo1kratos generate
 make -C demo2kratos generate
 ```
 
 In each service, `make generate` runs `wirekratos gen ./cmd/...` to create `wire_gen.go` from `wire.go`, then runs `go mod tidy`. Run `go generate ./...` in the same service to check that the output stays unchanged. No database is needed.
 
-At the repo root, `make generate` sets `GOWORK=off` to compare both services against the published modules in the Go cache. With the workspace active, the tests would skip the comparison.
+At the repo root, `make generate` and `make test` set `GOWORK=off` to compare both services against the published modules in the Go cache. With the workspace active, a direct `go test ./...` skips the comparison.
 
 ---
 
@@ -386,9 +386,9 @@ The [changes/](./changes) section contains markdown files documenting code diffe
 Tests auto-generate these files:
 
 ```bash
-go test -v -run TestGenerateDemo1Changes # Generate demo1.md
-go test -v -run TestGenerateDemo2Changes # Generate demo2.md
-go test -v -run TestGenerateAsideChanges # Generate aside.md
+GOWORK=off go test -v -run TestGenerateDemo1Changes # Generate demo1.md
+GOWORK=off go test -v -run TestGenerateDemo2Changes # Generate demo2.md
+GOWORK=off go test -v -run TestGenerateAsideChanges # Generate aside.md
 ```
 
 **In source project:** Files show `✅ NO CHANGES` when the workspace matches the released sub-module versions; pending edits show diffs.
