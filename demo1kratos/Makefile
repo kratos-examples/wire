@@ -5,9 +5,8 @@ VERSION=$(shell git describe --tags --always)
 .PHONY: init
 # init env
 init:
-	go install github.com/google/wire/cmd/wire@latest
+	go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
 	go install github.com/bufbuild/buf/cmd/buf@latest
-	go install github.com/yylego/kratos-wire/cmd/wirekratos@latest
 
 .PHONY: config
 # generate internal proto
@@ -27,11 +26,7 @@ build:
 .PHONY: generate
 # generate
 generate:
-	go mod tidy -e
-	go get github.com/google/wire/cmd/wire@latest
-	wirekratos --framework=kratos
-	go generate ./...
-	wirekratos --framework=kratos
+	wirekratos gen ./cmd/...
 	go mod tidy
 
 .PHONY: all

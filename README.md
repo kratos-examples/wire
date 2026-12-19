@@ -15,20 +15,20 @@ Demo projects built with the Go-Kratos framework.
 
 ## Wire workspace demo
 
-This fork demonstrates [kratos-wire](https://github.com/yylego/kratos-wire), whose current release is v0.0.0. Its `wirekratos --framework=kratos` command finds `cmd/<project>/wire_gen.go` and removes `-mod=mod` from the generated `go:generate` directive, which otherwise fails in Go workspace mode. The service behavior stays aligned with the baseline; [changes/demo1.md](changes/demo1.md) and [changes/demo2.md](changes/demo2.md) show the integration.
+In a Go workspace, `go generate` fails if a Wire directive runs `go run -mod=mod`. Both services use [kratos-wire](https://github.com/yylego/kratos-wire) to generate injectors with the directive `//go:generate wirekratos gen`. See [changes/demo1.md](changes/demo1.md) and [changes/demo2.md](changes/demo2.md).
 
 With Go 1.27 installed and the Go binary directory on `PATH`, run from the repository root. If a `go.work` already exists, add these modules with `go work use` instead of initializing another workspace:
 
 ```bash
-go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.0
+go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
 go work init . ./demo1kratos ./demo2kratos
 make -C demo1kratos generate
 make -C demo2kratos generate
 ```
 
-Each module's `generate` target prepares Wire's command dependencies, runs `wirekratos` before `go generate`, then runs it again after generation: Google Wire emits `-mod=mod` each time it runs. The second pass keeps the generated directive workspace-compatible. Use `make generate` inside a service module for the complete flow; plain `go generate` alone does not perform the final fix. The root `make generate` regenerates `changes/` instead.
+In each service, `make generate` runs `wirekratos gen ./cmd/...` to create `wire_gen.go` from `wire.go`, then runs `go mod tidy`. Run `go generate ./...` in the same service to check that the output stays unchanged. No database is needed.
 
-Both commands should succeed in workspace mode, and line 3 of each `cmd/*/wire_gen.go` should be `//go:generate go run github.com/google/wire/cmd/wire`. Repeat both commands: the generated files should remain unchanged. No running database is needed for generation; use the service instructions below to build and run the injected applications.
+To refresh `changes/`, run `GOWORK=off make generate` at the repo root. This lets Go use the baseline modules from the module cache. With both services in the workspace, the comparison would skip them.
 
 ---
 
@@ -204,12 +204,12 @@ go install github.com/yylego/kratos-errgen/cmd/protoc-gen-orzkratos-errors@lates
 
 #### `wirekratos`
 
-Runs Wire DI in Kratos workspace mode, with framework-aware markers.
+Generates Wire injectors that support `go generate` in a Go workspace.
 
 Repo: https://github.com/yylego/kratos-wire
 
 ```bash
-go install github.com/yylego/kratos-wire/cmd/wirekratos@latest
+go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
 ```
 
 #### `clang-format-batch`
@@ -294,7 +294,7 @@ This project is a multi-module repo: a root module plus two sub-modules (`demo1k
 ### Source-project release flow (ordered, step by step)
 
 1. **Upgrade all dependencies and toolchain, but lock the language version.** Bring each dependency and tool to the latest, leaving just the `go` directive (language version) in `go.mod` untouched, and use it to pin the whole flow (e.g. `GOTOOLCHAIN=go<version-in-go.mod>`). **Why: you're upgrading the _ecosystem_ (deps / tools), so the language baseline must stay put; otherwise "upgrading dependencies" quietly bumps the Go version too and turns into an uncontrolled, sweeping change.**
-2. **Regenerate intermediate artifacts.** Once the toolchain is upgraded, regenerate the generated code with the tools (`wire`; `buf generate` when proto changed), so the generated output is fresh with zero drift.
+2. **Regenerate intermediate artifacts.** Run `make generate` in each service module. If the proto files changed, run `make all` instead.
 3. **Verify end to end.** Run all unit tests + all static checks (`go build ./...`, `go vet ./...`, `gofmt -l .`); and **compile the services, start them up, and run a local API test** — just once everything passes do you enter the two release rounds below.
 4. **Round 1 — release the sub-modules.** Commit this round's source changes together with `changes/` (which now carries the diff — precisely the record of "what changed this round") **→ push** → then tag **new versions** of the two sub-modules `demo1kratos` / `demo2kratos` **→ push the tags**.
 5. **Round 2 — release the root.** Bump the root `go.mod` onto the new sub-module versions → re-run `go test ./...` at the root to regenerate `changes/` (now base == local, so it returns to `✅ NO CHANGES`) → **in this round, polish just the root project's own content (root README / comments / docs); do not touch any sub-project (`demo1kratos` / `demo2kratos`) code** → **commit → push** (including this `✅ NO CHANGES` version of changes/) → finally tag the **root module** (`v0.0.X`) **→ push the tag**.

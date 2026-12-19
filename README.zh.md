@@ -15,20 +15,20 @@
 
 ## Wire 工作区演示
 
-此分叉演示 [kratos-wire](https://github.com/yylego/kratos-wire)，当前正式版为 v0.0.0。`wirekratos --framework=kratos` 自动定位 `cmd/<项目名>/wire_gen.go`，移除生成的 `go:generate` 指令中的 `-mod=mod`，解决该参数在 Go 工作区模式下导致的执行失败。服务行为保持基线语义；[changes/demo1.md](changes/demo1.md) 和 [changes/demo2.md](changes/demo2.md) 展示接入差异。
+在 Go 工作区中，如果 Wire 生成的指令调用 `go run -mod=mod`，`go generate` 就会失败。两个服务都用 [kratos-wire](https://github.com/yylego/kratos-wire) 生成依赖注入代码，生成的指令为 `//go:generate wirekratos gen`。具体差异见 [changes/demo1.md](changes/demo1.md) 和 [changes/demo2.md](changes/demo2.md)。
 
 安装 Go 1.27，并将 Go 的二进制目录加入 `PATH`。从仓库根目录执行以下命令；已有 `go.work` 时，用 `go work use` 加入这些模块，不要重复初始化：
 
 ```bash
-go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.0
+go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
 go work init . ./demo1kratos ./demo2kratos
 make -C demo1kratos generate
 make -C demo2kratos generate
 ```
 
-各服务模块的 `generate` 目标先准备 Wire 命令依赖，在 `go generate` 前执行一次 `wirekratos`，生成后再执行一次。因为 Google Wire 每次生成都会重新写入 `-mod=mod`，第二次修复保证最终产物仍兼容工作区。完整流程请在服务模块内执行 `make generate`；单独执行 `go generate` 不包含最后的修复。根目录的 `make generate` 则用于重生成 `changes/`。
+在各服务目录中，`make generate` 先执行 `wirekratos gen ./cmd/...`，根据 `wire.go` 生成 `wire_gen.go`，再执行 `go mod tidy`。在同一目录再跑一次 `go generate ./...`，生成的文件应保持不变。整个过程无需启动数据库。
 
-两个命令均应在工作区模式下成功，各自 `cmd/*/wire_gen.go` 第三行应为 `//go:generate go run github.com/google/wire/cmd/wire`。重复执行，生成文件应无变化。代码生成无需启动数据库；依赖注入后的服务构建和运行方式见后文。
+更新 `changes/` 时，在仓库根目录执行 `GOWORK=off make generate`，让 Go 从模块缓存读取基线。工作区包含两个服务时，测试会把当前代码当作基线，跳过比较。
 
 ---
 
@@ -204,12 +204,12 @@ go install github.com/yylego/kratos-errgen/cmd/protoc-gen-orzkratos-errors@lates
 
 #### `wirekratos`
 
-在 Kratos 工作区模式下运行 Wire 依赖注入，带框架感知标识。
+生成 Wire 依赖注入代码，支持在 Go 工作区中执行 `go generate`。
 
 仓库：https://github.com/yylego/kratos-wire
 
 ```bash
-go install github.com/yylego/kratos-wire/cmd/wirekratos@latest
+go install github.com/yylego/kratos-wire/cmd/wirekratos@v0.0.1
 ```
 
 #### `clang-format-batch`
@@ -294,7 +294,7 @@ make orz
 ### 源项目发版流程（有序，逐步来）
 
 1. **全面升级依赖与工具链，但锁定语言版本。** 把所有依赖和工具包升到最新，唯独 `go.mod` 里的 `go` 指令（语言版本）保持不动，并用它锁住整个流程（如 `GOTOOLCHAIN=go<go.mod 里的版本>`）。**为什么：升的是"生态"（依赖 / 工具），语言基线得稳住；否则"升依赖"顺手把 Go 版本也跳了，就成了不可控的大变动。**
-2. **重新生成中间产物。** 工具链升级后，用工具重新生成那些"生成出来的代码"（`wire`；proto 动过才 `buf generate`），确保生成物是新鲜的、零漂移。
+2. **重新生成中间产物。** 工具链升级后，在各服务目录执行 `make generate`。如果 proto 文件有变动，改用 `make all`。
 3. **全面验证。** 跑全部单元测试 + 全部静态检查（`go build ./...`、`go vet ./...`、`gofmt -l .`）；并且**真正把服务编译、启动起来，做一遍本地接口测试**——全部通过，才进入下面的两轮发布。
 4. **轮 1——发子模块。** 把这一轮的源码改动，连同 `changes/`（此时它带着差异、正是"这轮改了啥"的记录）一起**提交 → 推送** → 再给 `demo1kratos` / `demo2kratos` 两个子项目打**新标签 → 推送标签**。
 5. **轮 2——发根模块。** 把根 `go.mod` 的依赖升到子项目新版本 → 在根目录重跑 `go test ./...` 重新生成 `changes/`（此时基准=新版=本地，回到 `✅ NO CHANGES`）→ **这一轮只润色根项目自己的内容（根 README / 注释 / 文档），绝不再碰任何子项目（`demo1kratos` / `demo2kratos`）的代码** → **再提交 → 推送**（含这份 `✅ NO CHANGES` 的 changes/）→ 最后给**根模块**打**标签 → 推送标签**（`v0.0.X`）。
